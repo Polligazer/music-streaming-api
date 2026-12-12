@@ -31,3 +31,7 @@ app.get("/health", async (req, res) => {
 app.listen(port, () => {
   console.log(`API running on port ${port}`);
 });
+
+const baseUrl = (process.env.R2_PUBLIC_BASE_URL || "").replace(/\/$/, "");
+const audio_url = row.audio_key ? `${baseUrl}/${row.audio_key}` : null;
+const cover_url = row.cover_key ? `${baseUrl}/${row.cover_key}` : null;
