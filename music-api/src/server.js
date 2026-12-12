@@ -32,6 +32,38 @@ app.listen(port, () => {
   console.log(`API running on port ${port}`);
 });
 
-const baseUrl = (process.env.R2_PUBLIC_BASE_URL || "").replace(/\/$/, "");
-const audio_url = row.audio_key ? `${baseUrl}/${row.audio_key}` : null;
-const cover_url = row.cover_key ? `${baseUrl}/${row.cover_key}` : null;
+app.get("/tracks", async (req, res) => {
+  try {
+    const baseUrl = (process.env.R2_PUBLIC_BASE_URL || "").replace(/\/$/, "");
+    const { rows } = await pool.query(`
+      SELECT
+        t.id,
+        t.title,
+        t.duration_sec,
+        t.audio_key,
+        t.cover_key,
+        t.play_count,
+        ar.name AS artist_name,
+        al.title AS album_title
+      FROM tracks t
+      JOIN artists ar ON ar.id = t.artist_id
+      LEFT JOIN albums al ON al.id = t.album_id
+      ORDER BY t.created_at DESC
+    `);
+
+    const tracks = rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      duration_sec: row.duration_sec,
+      artist_name: row.artist_name,
+      album_title: row.album_title,
+      play_count: row.play_count,
+      audio_url: row.audio_key ? `${baseUrl}/${row.audio_key}` : null,
+      cover_url: row.cover_key ? `${baseUrl}/${row.cover_key}` : null,
+    }));
+
+    res.status(200).json({ tracks });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
